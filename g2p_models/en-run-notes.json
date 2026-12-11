@@ -1,0 +1,14 @@
+{
+  "note": "English run from the first full train_g2p.py run (2026-11-20). The run's log was lost when a runtime restart killed the German phase and wiped /tmp; these numbers are transcribed from that run's stdout as observed. The English model files (g2p-en-1.0.json, words-en.txt) survived on disk and are the real artifact.",
+  "language": "en",
+  "train_pairs": 133013,
+  "test_pairs": 2151,
+  "stress_skipped": 0,
+  "align_skipped": 52,
+  "graphones": 7269,
+  "chosen_order": 5,
+  "evaluation": {
+    "6": {"order": 6, "test_words": 2151, "word_accuracy": 0.516, "phoneme_error_rate": 0.1447, "rime_accuracy": 0.5523, "coverage": 1.0},
+    "5": {"order": 5, "test_words": 2151, "word_accuracy": 0.5272, "phoneme_error_rate": 0.1444, "rime_accuracy": 0.5667, "coverage": 1.0}
+  }
+}

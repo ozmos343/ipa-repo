@@ -1,0 +1,134 @@
+{
+  "by_language": {
+    "en": {
+      "test_set_words": 200,
+      "pronunciations_tested": 272,
+      "pronunciations_found": 272,
+      "recall": 1.0,
+      "stream_cases": 10,
+      "stream_cases_found": 10,
+      "stream_recall": 1.0,
+      "failures": [],
+      "stream_failures": []
+    },
+    "de": {
+      "test_set_words": 200,
+      "pronunciations_tested": 282,
+      "pronunciations_found": 282,
+      "recall": 1.0,
+      "stream_cases": 10,
+      "stream_cases_found": 10,
+      "stream_recall": 1.0,
+      "failures": [],
+      "stream_failures": []
+    }
+  },
+  "mixed_streams": {
+    "stream_cases": 10,
+    "stream_cases_found": 10,
+    "stream_recall": 1.0,
+    "segmentations_with_both_languages": 10,
+    "failures": [],
+    "cases": [
+      {
+        "words": [
+          "plaintiff's",
+          "liberalisierenden"
+        ],
+        "found": true,
+        "segmentations": 11,
+        "mixed": true
+      },
+      {
+        "words": [
+          "Vorarlbergs",
+          "sandoz's"
+        ],
+        "found": true,
+        "segmentations": 308,
+        "mixed": true
+      },
+      {
+        "words": [
+          "injection",
+          "uneigennützig"
+        ],
+        "found": true,
+        "segmentations": 77,
+        "mixed": true
+      },
+      {
+        "words": [
+          "schrieben nach",
+          "are"
+        ],
+        "found": true,
+        "segmentations": 54,
+        "mixed": true
+      },
+      {
+        "words": [
+          "babyak",
+          "siebendem"
+        ],
+        "found": true,
+        "segmentations": 104,
+        "mixed": true
+      },
+      {
+        "words": [
+          "einrollende",
+          "airstrips"
+        ],
+        "found": true,
+        "segmentations": 29973,
+        "mixed": true
+      },
+      {
+        "words": [
+          "crossfire",
+          "herankämt"
+        ],
+        "found": true,
+        "segmentations": 156,
+        "mixed": true
+      },
+      {
+        "words": [
+          "kurzfristigstem",
+          "tsurumi"
+        ],
+        "found": true,
+        "segmentations": 22491,
+        "mixed": true
+      },
+      {
+        "words": [
+          "mentally",
+          "Unvollständigkeiten"
+        ],
+        "found": true,
+        "segmentations": 4536,
+        "mixed": true
+      },
+      {
+        "words": [
+          "spieltet mit",
+          "horoscopes"
+        ],
+        "found": true,
+        "segmentations": 2576,
+        "mixed": true
+      }
+    ]
+  },
+  "test_set_words": 400,
+  "pronunciations_tested": 554,
+  "pronunciations_found": 554,
+  "recall": 1.0,
+  "stream_cases": 20,
+  "stream_cases_found": 20,
+  "stream_recall": 1.0,
+  "failures": [],
+  "stream_failures": []
+}

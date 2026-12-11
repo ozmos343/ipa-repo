@@ -1,0 +1,11 @@
+# Generated / large local artifacts — rebuildable, not source.
+# repo.db (740MB lexicon store) is built by build.py from source
+# dictionaries; data/de-ipa-dict.txt is the 30MB German source dict;
+# g2p model JSON is trained by train_g2p.py from repo.db.
+repo.db
+data/
+g2p_models/g2p-*.json
+__pycache__/
+*.pyc
+*.log
+.env*
