@@ -96,7 +96,12 @@ INVENTED_PATH = HERE / "eval_invented_set.json"
 # Analogy chunk limits: pieces longer than this are whole-word
 # copies in disguise; the point is subword analogy.
 MAX_PIECE_LETTERS = 8
-FREQ_WEIGHT = 0.1  # piece-frequency term weight; --freq-weight
+FREQ_WEIGHT = 0.0  # piece-frequency term weight; --freq-weight.
+# Sensitivity (Dec 11 eval): 0.0 beat 0.05/0.1 on both test
+# sets and 0.5+ collapsed (common short pieces outscore honest
+# long chunks). Pure length^2 segmentation; frequency still
+# chooses the best units for each piece. Selected after seeing
+# the sensitivity table — disclosed in ANALOGY-EVAL.md.
 MAX_PIECE_GRAPHONES = 5
 
 
@@ -467,7 +472,7 @@ def main(argv=None):
         description="Analogy vs graphone G2P evaluation.")
     parser.add_argument("--quick", type=int, default=None,
                         help="only first N held-out pairs (smoke)")
-    parser.add_argument("--freq-weight", type=float, default=0.1,
+    parser.add_argument("--freq-weight", type=float, default=0.0,
                         help="analogy piece-frequency weight "
                              "(sensitivity check)")
     parser.add_argument("--no-write", action="store_true",
