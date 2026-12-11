@@ -2,9 +2,13 @@
 
 oz's direction: the wuh/cuh/pluh miss is about invented spellings /
 personal variants working properly in general, not just those three
-sounds. this is the evaluation. **no mechanism change shipped** —
-`g2p.py` / `hal.py` are untouched, the prototype lives in
-`eval_analogy.py`, and the default stays graphone until oz calls it.
+sounds. this is the evaluation. **update Dec 11, 2026 ~17:54 CST:
+oz called it — "ship it".** the -uh rule (always on, english) and
+the confidence fallback (behind a flag; rhymecrafter enables it)
+shipped in `analogy.py` + `g2p.py`/`hal.py` wiring, with
+`test_analogy.py` covering the contract. -uhh/-hh extension not
+shipped (unmeasured). lexicon canonicalization/seeding remains
+the flagged future lever. the numbers below are the eval as run.
 
 ## tl;dr
 

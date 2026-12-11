@@ -287,29 +287,27 @@ vowel honestly flags the schwa/full-vowel uncertainty), and
 "pizza" pattern (/ɹits/); the slang is /ɹɪz/, and the 0.62
 confidence says the model is only moderately sure.
 
-**The "uh" miss — stated plainly, not smoothed over.** `wuh`,
-`cuh`, and `pluh` do NOT share suh's /ʌ/ rime, which is what oz
-expected. Their rimes are /uə/, /ʊh/, and /ʊɹ/ against suh's
-/ʌ/. `test_g2p.py` records this as 3 failures. The cause was
-traced, not guessed: CMUdict contains only 14 words ending in
-"uh", and the /ʌ/ reading (duh, huh, ruh, suh, uh, uh-huh) is
-split against the /u/ reading from German loanwords (schuh,
-bundschuh, holzschuh, meiyuh, unruh, zurfluh). The (uh, /ʌ/)
-graphone exists in the inventory (count 9) but loses to the far
-more common (u, /ʊ/ or /u/) + (h, /h/ or /ə/ or /ɹ/)
-decompositions — e.g. for "cuh" the /kʌ/ path scores −19.1
-against −16.5 for the /kʊh/ path the decoder returns, and for
-"wuh" the /wʌ/ path scores −20.0 against −12.3 for /wuə/ (the
-"wu" → /wu/ pattern from "would"/"wound" is strong). The joint
-n-gram is faithful to the thin, split evidence in the data; no
-modeling change can conjure more "uh" evidence from a lexicon
-that barely contains the convention. The honest options for oz:
-accept the miss (the model is right about the data it has), or
-revisit the mechanism — pronunciation-by-analogy would copy
-suh's /ʌ/ rime for these (nearest neighbor "suh" differs by one
-letter), at the cost of lower overall accuracy than the joint
-n-gram. That is a design decision, not a bug fix, and it is not
-made here.
+**The "uh" miss — resolved Dec 11, 2026.** `wuh`, `cuh`, and
+`pluh` originally did NOT share suh's /ʌ/ rime (CMUdict has only
+14 words ending in "uh", split between /ʌ/ and German-loanword
+/u/ readings). Oz's direction was that invented spellings /
+personal variants should work properly in general, so
+pronunciation-by-analogy was evaluated head-to-head against the
+graphone model — full write-up in `ANALOGY-EVAL.md`. Analogy as
+a swap lost badly on held-out words; the two things that helped
+shipped on oz's call ("ship it", Dec 11): the narrow word-final
+-uh rule (consonant + "uh" -> rime /ʌ/, always on for English,
+zero held-out cost, `analogy.uh_rule_predict`) and confidence
+fallback to segmentation analogy at mean confidence < 0.5,
+behind a flag (`G2pModel.predict(analogy_fallback=True)`,
+`hal.G2pModule(analogy_fallback=True)`; rhymecrafter enables
+it). Combined measured: held-out rime 0.5667 -> 0.5774,
+invented-unknown rime 0.342 -> 0.487, coverage 1.0. Elongated
+-uhh/-hh spellings (suhh/bruhh) remain uncovered — not measured,
+not smuggled in. Family coherence for variant spellings stays
+poor under every variant; lexicon canonicalization/seeding of
+oz's own spellings is the flagged next lever, not built.
+`test_g2p.py` and `test_analogy.py` cover the shipped behavior.
 
 **German deferred (oz, 2026-11-20).** The German model was not
 trained; the German training run was stopped mid-way and no
@@ -322,8 +320,8 @@ pool, and its training phase alone took 3,149 s (52 min) with
 inventory make each decode costlier than English, so a full
 German run (train + two-order eval) is roughly a 90-minute
 background job. `test_g2p.py` skips the German checks when no
-German model is present. Wiring the module into rhymecrafter is
-a separate later job.
+German model is present. The module is wired into rhymecrafter (barback) as a JS port
+with lazy-loaded model + analogy index; see that repo.
 
 ## What these slices deliberately do NOT do
 
