@@ -190,14 +190,33 @@ class G2pModule(HalModule):
     name = "g2p"
 
     def __init__(self, model_dir=None, languages=("en", "de"),
-                 store=None):
+                 store=None, analogy_fallback=False, db_path=None):
         from g2p import MODEL_DIR
         self.model_dir = model_dir or MODEL_DIR
         self.languages = languages
         self.store = store  # optional: enables the stored-
         # pronunciation check in translate(); without it the
         # module falls back to the letters-only + known-word gate.
+        # Confidence fallback to analogy (ANALOGY-EVAL.md, shipped
+        # Dec 11 2026 behind this flag): off by default. When on,
+        # the English analogy index is built lazily from the
+        # lexicon in db_path (default repo.db next to this file).
+        self.analogy_fallback = analogy_fallback
+        self.db_path = db_path
+        self._analogy_index = None  # built lazily when flag on
         self._models = None  # loaded lazily; None = not tried yet
+
+    def _load_analogy_index(self):
+        if self._analogy_index is not None:
+            return self._analogy_index
+        from pathlib import Path
+
+        from analogy import AnalogyIndex
+        from train_g2p import load_pairs
+        db = self.db_path or Path(__file__).resolve().parent / "repo.db"
+        pairs, _known = load_pairs(str(db), "en")
+        self._analogy_index = AnalogyIndex(pairs)
+        return self._analogy_index
 
     def _load(self):
         if self._models is not None:
@@ -246,7 +265,12 @@ class G2pModule(HalModule):
                 f"do not guess it")
         results = []
         for lang, model in models.items():
-            pred = model.predict(s)
+            pred = model.predict(
+                s,
+                analogy_fallback=self.analogy_fallback,
+                analogy_index=(self._load_analogy_index()
+                               if self.analogy_fallback
+                               and lang == "en" else None))
             if pred is None:
                 continue
             results.append(HalResult(

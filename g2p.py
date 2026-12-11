@@ -538,7 +538,8 @@ class G2pModel:
                 or word.lower() in self.known_words
                 or word.capitalize() in self.known_words)
 
-    def predict(self, word):
+    def predict(self, word, analogy_fallback=False,
+                analogy_index=None):
         """Guess a pronunciation for an unknown word.
 
         Returns None when no path exists through the lattice (a
@@ -549,6 +550,17 @@ class G2pModel:
         sequence the guess came from (for inspection, not for
         consumers). The caller must check is_known() first — this
         method guesses whatever it is given.
+
+        English guesses pass through the word-final -uh rule
+        (analogy.uh_rule_predict, shipped Dec 11 2026 per
+        ANALOGY-EVAL.md: consonant + final "uh" -> rime /ʌ/,
+        zero held-out cost). With analogy_fallback=True and an
+        analogy_index supplied, a guess whose mean confidence is
+        below analogy.FALLBACK_THRESHOLD (0.5) is replaced by a
+        segmentation-analogy guess. The fallback is flag-gated:
+        off by default, consumers opt in (rhymecrafter does).
+        The returned dict carries "mechanism": "graphone",
+        "uh-rule", or "analogy".
         """
         letters = word.lower()
         if not letters or len(letters) > 30:
@@ -575,12 +587,33 @@ class G2pModel:
             _, phon = parse_graphone(self.model.graphones[gid])
             for _ in phon:
                 confidence.append(min(p, CONFIDENCE_CAP))
-        return {
+        pred = {
             "segments": segments_of(units),
             "stress": stress_of(units),
             "confidence": confidence,
             "graphones": [self.model.graphones[g] for g in seq],
+            "mechanism": "graphone",
         }
+        if self.language == "en":
+            # Local import: analogy imports align_cost from here.
+            from analogy import (FALLBACK_THRESHOLD, mean_confidence,
+                                 uh_rule_predict)
+            pred = uh_rule_predict(word, pred)
+            if (analogy_fallback and analogy_index is not None
+                    and pred["mechanism"] == "graphone"
+                    and mean_confidence(pred) < FALLBACK_THRESHOLD):
+                alt = analogy_index.predict(word)
+                if alt is not None:
+                    # Analogy has no posterior; carry the graphone
+                    # mean as a flat per-segment confidence so
+                    # consumers still see "this was a low-
+                    # confidence guess", never certainty.
+                    alt["confidence"] = (
+                        [mean_confidence(pred)]
+                        * len(alt["segments"]))
+                    alt["graphones"] = pred["graphones"]
+                    pred = alt
+        return pred
 
 
 def train_model(pairs, order=6, align_iterations=3, beam=50):
