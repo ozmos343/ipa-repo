@@ -9,3 +9,4 @@ __pycache__/
 *.pyc
 *.log
 .env*
+eval_cache.json
