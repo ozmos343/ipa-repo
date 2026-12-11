@@ -166,25 +166,24 @@ class AnalogyIndex:
             self.best_count[key] = n
 
     def _lookup(self, piece, cls):
-        """Best units for a piece in a position class, with a
-        documented fallback chain when that exact class has
-        no evidence: exact class -> medial -> any class
-        (most frequent overall)."""
+        """Best units for a piece in a position class.
+
+        Exact class first. The only fallback is medial
+        evidence for a prefix/suffix piece (a chunk seen
+        mid-word but never at that edge). There is no
+        cross-edge fallback and no substring-as-whole-word
+        copy: position is the point of the index, and a
+        permissive fallback lets one long substring copy
+        outscore honest segmentation (wuh copying a medial
+        "wuh" chunk whole instead of w + final "uh")."""
         if (piece, cls) in self.best:
             return (self.best[(piece, cls)],
                     self.best_count[(piece, cls)])
-        if (piece, "medial") in self.best:
+        if cls in ("prefix", "suffix") \
+                and (piece, "medial") in self.best:
             return (self.best[(piece, "medial")],
                     self.best_count[(piece, "medial")])
-        candidates = [(self.best_count[(piece, c)],
-                       self.best[(piece, c)])
-                      for c in ("prefix", "suffix", "whole")
-                      if (piece, c) in self.best]
-        if not candidates:
-            return None
-        n, units = sorted(candidates,
-                          key=lambda kv: (-kv[0], kv[1]))[0]
-        return units, n
+        return None
 
     def predict(self, word):
         """Segment `word` into copied chunks, maximizing
@@ -305,7 +304,7 @@ def hybrid_predict(graphone, analogy):
     }
 
 
-UH_RULE = re.compile(r"[bcdfghjklmnpqrstvwxz]uh$")
+UH_RULE = re.compile(r"[bcdfghjklmnpqrstvwxyz]uh$")
 
 
 def uh_rule_predict(word, graphone):
