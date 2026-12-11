@@ -96,6 +96,7 @@ INVENTED_PATH = HERE / "eval_invented_set.json"
 # Analogy chunk limits: pieces longer than this are whole-word
 # copies in disguise; the point is subword analogy.
 MAX_PIECE_LETTERS = 8
+FREQ_WEIGHT = 0.1  # piece-frequency term weight; --freq-weight
 MAX_PIECE_GRAPHONES = 5
 
 
@@ -187,7 +188,7 @@ class AnalogyIndex:
 
     def predict(self, word):
         """Segment `word` into copied chunks, maximizing
-        sum(len(piece)^2 + 0.1*log1p(piece frequency)).
+        sum(len(piece)^2 + FREQ_WEIGHT*log1p(piece frequency)).
 
         The quadratic term is the analogy pressure: one long
         copied chunk beats several short ones covering the
@@ -224,7 +225,7 @@ class AnalogyIndex:
                     continue
                 units, count = found
                 s = (score + len(piece) ** 2
-                     + 0.1 * math.log1p(count))
+                     + FREQ_WEIGHT * math.log1p(count))
                 if dp[j] is None or s > dp[j][0]:
                     dp[j] = (s, pieces + [(piece, units)])
             # skip an unseen letter (silent, penalized)
@@ -364,6 +365,8 @@ def family_matching(entries, predictions):
         groups[e["group"]].append(e)
     out = {}
     for group, members in sorted(groups.items()):
+        # pairwise/member rates are computed by the caller from
+        # predicted_rimes; see family_summary().
         if len(members) < 2:
             continue
         pred_rimes = {}
@@ -385,6 +388,39 @@ def family_matching(entries, predictions):
             "expected_rimes": [list(r) for r in sorted(expected)],
         }
     return out
+
+
+def family_summary(fam, entries, predictions):
+    """Aggregate family metrics beyond all-or-nothing group
+    consistency (which one stray spelling sinks): pairwise
+    same-rime rate within groups, and member rime correctness
+    against each entry's own expected rime."""
+    pairs = same = 0
+    for g in fam.values():
+        rimes = [tuple(v) if v else None
+                 for v in g["predicted_rimes"].values()]
+        for i in range(len(rimes)):
+            for j in range(i + 1, len(rimes)):
+                pairs += 1
+                if rimes[i] is not None and rimes[i] == rimes[j]:
+                    same += 1
+    member_ok = member_n = 0
+    for e in entries:
+        if len([x for x in entries
+                if x["group"] == e["group"]]) < 2:
+            continue
+        member_n += 1
+        pred = predictions.get(e["word"])
+        if pred and (rime(pred["segments"], pred["stress"])
+                     == rime(e["segments"], e["stress"])):
+            member_ok += 1
+    return {
+        "pairwise_same_rime": same / pairs if pairs else 0.0,
+        "pairs": pairs,
+        "member_rime_correct": (member_ok / member_n
+                                if member_n else 0.0),
+        "members": member_n,
+    }
 
 
 # -- graphone predictions, cached ------------------------------------------
@@ -431,7 +467,15 @@ def main(argv=None):
         description="Analogy vs graphone G2P evaluation.")
     parser.add_argument("--quick", type=int, default=None,
                         help="only first N held-out pairs (smoke)")
+    parser.add_argument("--freq-weight", type=float, default=0.1,
+                        help="analogy piece-frequency weight "
+                             "(sensitivity check)")
+    parser.add_argument("--no-write", action="store_true",
+                        help="print tables only, do not overwrite "
+                             "eval_results.json")
     args = parser.parse_args(argv)
+    global FREQ_WEIGHT
+    FREQ_WEIGHT = args.freq_weight
     t0 = time.time()
 
     pairs, skipped = load_pairs(HERE / "repo.db", "en")
@@ -611,6 +655,7 @@ def main(argv=None):
                               if g["consistent"]),
             "correct": sum(1 for g in fam.values() if g["correct"]),
             "total_groups": len(fam),
+            **family_summary(fam, invented, preds),
         }
 
     # The motivating case, explicitly.
@@ -655,9 +700,11 @@ def main(argv=None):
         confs[min(len(confs) - 1, int(q * len(confs)))]
         for q in (0.1, 0.25, 0.5, 0.75, 0.9)]
 
-    RESULTS_PATH.write_text(
-        json.dumps(results, indent=2, ensure_ascii=False),
-        encoding="utf-8")
+    results["freq_weight"] = FREQ_WEIGHT
+    if not args.no_write:
+        RESULTS_PATH.write_text(
+            json.dumps(results, indent=2, ensure_ascii=False),
+            encoding="utf-8")
 
     for set_name in sets:
         print(f"\n== {set_name} "
@@ -675,7 +722,9 @@ def main(argv=None):
         f = results["family_matching"][name]
         print(f"{name:<10} consistent {f['consistent']}/"
               f"{f['total_groups']}  correct {f['correct']}/"
-              f"{f['total_groups']}")
+              f"{f['total_groups']}  pairwise "
+              f"{f['pairwise_same_rime']:.3f}  member-rime "
+              f"{f['member_rime_correct']:.3f}")
     print("\n== wuh/cuh/pluh")
     for word, row in results["wuh_cuh_pluh"].items():
         print(word, {k: (v["segments"] if v else None)
